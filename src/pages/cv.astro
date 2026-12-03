@@ -1,6 +1,7 @@
 ---
 import { info, profile, techSkillGroups, otherSkills, normalizeRichHtml, siteText, cvTitle, cvMetaDescription } from '../data';
 import Icon from '../components/Icon.astro';
+import DomainRedirectNotice from '../components/DomainRedirectNotice.astro';
 
 // Header-band contact items in display order; hrefs rebuilt for email/phone.
 const contactOrder = ['email', 'phone', 'location', 'github', 'website', 'birthday'];
@@ -1301,5 +1302,6 @@ const cvSections = siteText.Cv.Sections;
                 </div>
             </div>
         </main>
+        <DomainRedirectNotice />
     </body>
 </html>

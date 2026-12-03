@@ -1,0 +1,555 @@
+---
+// Fullscreen domain migration notice shown whenever a visitor lands on any
+// hostname other than cv.t4vn.com (e.g. tunt.net). Displays an emotional
+// farewell/roadmap message and redirects to cv.t4vn.com after 5 seconds.
+// Localhost is skipped during development unless ?preview-redirect=1 is set.
+import Icon from './Icon.astro';
+---
+
+<div
+    id="domain-redirect-notice"
+    class="drn-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drn-title"
+    aria-describedby="drn-desc"
+    hidden
+>
+    <div class="drn-card">
+        <div class="drn-brand-bar" aria-hidden="true"></div>
+        <div class="drn-glow" aria-hidden="true"></div>
+
+        <div class="drn-body">
+            <div class="drn-eyebrow">
+                <span class="drn-dot" aria-hidden="true"></span>
+                <span>Thông báo chuyển đổi tên miền</span>
+            </div>
+
+            <h2 id="drn-title" class="drn-title">
+                Một chặng đường khép lại, <span class="drn-grad">hành trình mới bắt đầu</span>
+            </h2>
+
+            <div class="drn-route" aria-label="Chuyển hướng tên miền">
+                <span class="drn-host drn-host-old" data-drn-host>tunt.net</span>
+                <span class="drn-arrow" aria-hidden="true">
+                    <Icon name="arrow-right" size={16} />
+                </span>
+                <span class="drn-host drn-host-new">cv.t4vn.com</span>
+            </div>
+
+            <div id="drn-desc" class="drn-message">
+                <p>
+                    Cảm ơn bạn đã ghé thăm và đồng hành cùng <strong data-drn-host>tunt.net</strong> trong suốt thời
+                    gian qua. Mỗi lượt truy cập của bạn đều là một kỷ niệm thật đáng trân trọng trên hành trình này.
+                </p>
+                <p>
+                    Để tập trung trọn vẹn tâm huyết và định hướng phát triển lâu dài cho hệ sinh thái
+                    <a href="https://www.t4vn.com" target="_blank" rel="noopener noreferrer" class="drn-link"
+                        >t4vn.com</a
+                    >
+                    và
+                    <a href="https://utpro.dev" target="_blank" rel="noopener noreferrer" class="drn-link"
+                        >utpro.dev</a
+                    >, trang hồ sơ cá nhân này sẽ chính thức chuyển về ngôi nhà chung tại
+                    <strong>cv.t4vn.com</strong>.
+                </p>
+            </div>
+
+            <div class="drn-sunset">
+                <span class="drn-sunset-icon" aria-hidden="true">
+                    <Icon name="calendar" size={16} />
+                </span>
+                <p>
+                    Tên miền <strong>tunt.net</strong> sẽ không gia hạn sau ngày
+                    <strong>Nov 24, 2027</strong>. Rất mong bạn sớm lưu lại địa chỉ mới để chúng ta tiếp tục kết nối.
+                </p>
+            </div>
+
+            <div class="drn-countdown-box">
+                <p class="drn-countdown-text" data-drn-status aria-live="polite">
+                    Đường dẫn hiện tại &ldquo;<span data-drn-host>tunt.net</span>&rdquo; của bạn sẽ chuyển sang
+                    <strong>cv.t4vn.com</strong> sau
+                    <strong class="drn-seconds" data-drn-seconds>5</strong> giây…
+                </p>
+                <div class="drn-progress-track" aria-hidden="true">
+                    <div class="drn-progress-fill" data-drn-progress></div>
+                </div>
+            </div>
+
+            <div class="drn-actions">
+                <a href="https://cv.t4vn.com" class="drn-btn drn-btn-primary" data-drn-go>
+                    <span>Chuyển ngay đến cv.t4vn.com</span>
+                    <Icon name="arrow-right" size={16} />
+                </a>
+                <button type="button" class="drn-btn drn-btn-ghost" data-drn-pause>
+                    Tạm dừng
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script is:inline>
+    (function () {
+        var CANONICAL_HOST = 'cv.t4vn.com';
+        var TARGET_ORIGIN = 'https://cv.t4vn.com';
+        var DURATION_MS = 5000;
+
+        var overlay = document.getElementById('domain-redirect-notice');
+        if (!overlay) return;
+
+        var host = (window.location.hostname || '').toLowerCase();
+        var params = new URLSearchParams(window.location.search);
+        var isPreview = params.has('preview-redirect') || params.has('redirect-notice');
+        var isLocal =
+            host === '' ||
+            host === 'localhost' ||
+            host === '127.0.0.1' ||
+            host === '[::1]' ||
+            host === '::1';
+
+        if (host === CANONICAL_HOST || (isLocal && !isPreview)) {
+            return;
+        }
+
+        // Preserve path, remaining query params (excluding preview flags), and hash.
+        params.delete('preview-redirect');
+        params.delete('redirect-notice');
+        var cleanSearch = params.toString();
+        var targetUrl =
+            TARGET_ORIGIN +
+            window.location.pathname +
+            (cleanSearch ? '?' + cleanSearch : '') +
+            window.location.hash;
+
+        var displayHost = isLocal ? 'tunt.net' : host;
+
+        overlay.querySelectorAll('[data-drn-host]').forEach(function (el) {
+            el.textContent = displayHost;
+        });
+
+        var goLink = overlay.querySelector('[data-drn-go]');
+        if (goLink) goLink.setAttribute('href', targetUrl);
+
+        var secEl = overlay.querySelector('[data-drn-seconds]');
+        var progressEl = overlay.querySelector('[data-drn-progress]');
+        var statusEl = overlay.querySelector('[data-drn-status]');
+        var pauseBtn = overlay.querySelector('[data-drn-pause]');
+
+        var prevOverflow = document.documentElement.style.overflow;
+        document.documentElement.style.overflow = 'hidden';
+        overlay.hidden = false;
+        requestAnimationFrame(function () {
+            overlay.classList.add('is-visible');
+        });
+
+        var paused = false;
+        var redirected = false;
+        var startTime = performance.now();
+        var rafId = 0;
+
+        function redirectNow() {
+            if (redirected) return;
+            redirected = true;
+            window.location.replace(targetUrl);
+        }
+
+        function tick(now) {
+            if (paused || redirected) return;
+            var elapsed = now - startTime;
+            var remaining = Math.max(0, DURATION_MS - elapsed);
+            var secs = Math.ceil(remaining / 1000);
+
+            if (secEl) secEl.textContent = String(secs);
+            if (progressEl) {
+                var pct = (remaining / DURATION_MS) * 100;
+                progressEl.style.transform = 'scaleX(' + (pct / 100).toFixed(4) + ')';
+            }
+
+            if (remaining <= 0) {
+                redirectNow();
+                return;
+            }
+            rafId = requestAnimationFrame(tick);
+        }
+
+        rafId = requestAnimationFrame(tick);
+
+        if (pauseBtn) {
+            pauseBtn.addEventListener('click', function () {
+                if (!paused) {
+                    paused = true;
+                    cancelAnimationFrame(rafId);
+                    if (statusEl) {
+                        statusEl.textContent =
+                            'Đã tạm dừng tự động chuyển hướng. Bạn có thể chuyển sang cv.t4vn.com bất cứ lúc nào.';
+                    }
+                    pauseBtn.textContent = 'Đóng thông báo';
+                } else {
+                    overlay.classList.remove('is-visible');
+                    document.documentElement.style.overflow = prevOverflow;
+                    window.setTimeout(function () {
+                        overlay.hidden = true;
+                    }, 220);
+                }
+            });
+        }
+    })();
+</script>
+
+<style is:global>
+    .drn-overlay {
+        --drn-bg: rgba(9, 10, 15, 0.82);
+        --drn-card-bg: #11131c;
+        --drn-surface: rgba(255, 255, 255, 0.045);
+        --drn-line: rgba(255, 255, 255, 0.1);
+        --drn-line-strong: rgba(255, 255, 255, 0.18);
+        --drn-text: #f3f5f9;
+        --drn-muted: #9ba3b4;
+        --drn-accent: #7c4dff;
+        --drn-accent-soft: rgba(124, 77, 255, 0.16);
+        --drn-accent-glow: rgba(124, 77, 255, 0.35);
+        --drn-gold: #fdc726;
+        --drn-gold-soft: rgba(253, 199, 38, 0.12);
+        --drn-grad-brand: linear-gradient(90deg, #f05448 0%, #fdc726 35%, #58b45a 68%, #4c8df6 100%);
+        --drn-grad-text: linear-gradient(135deg, #ffffff 15%, #d8ccfe 60%, #a78bfa 100%);
+        --drn-grad-accent: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+        --drn-shadow: 0 32px 72px -18px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--drn-line-strong);
+        --drn-font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+        --drn-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+        --drn-font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: var(--drn-bg);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        font-family: var(--drn-font-body);
+        color: var(--drn-text);
+        opacity: 0;
+        transition: opacity 0.28s cubic-bezier(0.22, 0.8, 0.28, 1);
+    }
+
+    .drn-overlay[hidden] {
+        display: none !important;
+    }
+
+    .drn-overlay.is-visible {
+        opacity: 1;
+    }
+
+    html[data-theme='light'] .drn-overlay {
+        --drn-bg: rgba(15, 23, 42, 0.55);
+        --drn-card-bg: #ffffff;
+        --drn-surface: rgba(15, 23, 42, 0.04);
+        --drn-line: rgba(15, 23, 42, 0.1);
+        --drn-line-strong: rgba(15, 23, 42, 0.16);
+        --drn-text: #0f172a;
+        --drn-muted: #475569;
+        --drn-accent-soft: rgba(124, 77, 255, 0.1);
+        --drn-accent-glow: rgba(124, 77, 255, 0.22);
+        --drn-gold: #b45309;
+        --drn-gold-soft: rgba(245, 158, 11, 0.1);
+        --drn-grad-text: linear-gradient(135deg, #0f172a 15%, #4c1d95 60%, #7c3aed 100%);
+        --drn-shadow: 0 28px 64px -16px rgba(15, 23, 42, 0.28), 0 0 0 1px var(--drn-line-strong);
+    }
+
+    .drn-card {
+        position: relative;
+        width: 100%;
+        max-width: 560px;
+        max-height: calc(100vh - 40px);
+        overflow-y: auto;
+        background: var(--drn-card-bg);
+        border-radius: 22px;
+        box-shadow: var(--drn-shadow);
+        transform: translateY(14px) scale(0.98);
+        transition: transform 0.34s cubic-bezier(0.22, 0.8, 0.28, 1);
+    }
+
+    .drn-overlay.is-visible .drn-card {
+        transform: translateY(0) scale(1);
+    }
+
+    .drn-brand-bar {
+        height: 4px;
+        width: 100%;
+        background: var(--drn-grad-brand);
+    }
+
+    .drn-glow {
+        position: absolute;
+        top: -80px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 420px;
+        height: 180px;
+        background: radial-gradient(ellipse at center, var(--drn-accent-glow), transparent 70%);
+        pointer-events: none;
+        opacity: 0.7;
+    }
+
+    .drn-body {
+        position: relative;
+        padding: clamp(24px, 4.5vw, 34px);
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .drn-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        align-self: flex-start;
+        padding: 6px 13px;
+        border-radius: 999px;
+        background: var(--drn-accent-soft);
+        border: 1px solid var(--drn-line);
+        color: var(--drn-accent);
+        font: 600 11.5px/1 var(--drn-font-mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .drn-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--drn-accent);
+        box-shadow: 0 0 10px var(--drn-accent);
+        animation: drn-pulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes drn-pulse {
+        0%,
+        100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+        50% {
+            opacity: 0.45;
+            transform: scale(0.82);
+        }
+    }
+
+    .drn-title {
+        margin: 0;
+        font-family: var(--drn-font-display);
+        font-size: clamp(22px, 4vw, 28px);
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+        color: var(--drn-text);
+    }
+
+    .drn-grad {
+        background: var(--drn-grad-text);
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent;
+    }
+
+    .drn-route {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px 16px;
+        border-radius: 14px;
+        background: var(--drn-surface);
+        border: 1px solid var(--drn-line);
+        font-family: var(--drn-font-mono);
+        font-size: 13.5px;
+    }
+
+    .drn-host {
+        padding: 4px 10px;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+
+    .drn-host-old {
+        color: var(--drn-muted);
+        text-decoration: line-through;
+        text-decoration-color: rgba(240, 84, 72, 0.75);
+        background: rgba(240, 84, 72, 0.1);
+    }
+
+    .drn-arrow {
+        color: var(--drn-muted);
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .drn-host-new {
+        color: var(--drn-accent);
+        background: var(--drn-accent-soft);
+        border: 1px solid rgba(124, 77, 255, 0.28);
+    }
+
+    .drn-message {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 14.5px;
+        line-height: 1.65;
+        color: var(--drn-muted);
+    }
+
+    .drn-message p {
+        margin: 0;
+    }
+
+    .drn-message strong {
+        color: var(--drn-text);
+        font-weight: 600;
+    }
+
+    .drn-link {
+        color: var(--drn-accent);
+        font-weight: 600;
+        text-decoration: none;
+        border-bottom: 1px dashed rgba(124, 77, 255, 0.45);
+        transition: border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .drn-link:hover {
+        border-bottom-color: var(--drn-accent);
+        opacity: 0.88;
+    }
+
+    .drn-sunset {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--drn-gold-soft);
+        border: 1px solid rgba(253, 199, 38, 0.28);
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: var(--drn-text);
+    }
+
+    .drn-sunset-icon {
+        color: var(--drn-gold);
+        flex-shrink: 0;
+        margin-top: 2px;
+        display: inline-flex;
+    }
+
+    .drn-sunset p {
+        margin: 0;
+    }
+
+    .drn-countdown-box {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .drn-countdown-text {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: var(--drn-muted);
+    }
+
+    .drn-countdown-text strong {
+        color: var(--drn-text);
+    }
+
+    .drn-seconds {
+        display: inline-block;
+        min-width: 1ch;
+        text-align: center;
+        font-family: var(--drn-font-mono);
+        font-size: 15px;
+        color: var(--drn-accent) !important;
+    }
+
+    .drn-progress-track {
+        height: 6px;
+        width: 100%;
+        border-radius: 999px;
+        background: var(--drn-surface);
+        border: 1px solid var(--drn-line);
+        overflow: hidden;
+    }
+
+    .drn-progress-fill {
+        height: 100%;
+        width: 100%;
+        border-radius: 999px;
+        background: var(--drn-grad-brand);
+        transform-origin: left center;
+        transform: scaleX(1);
+        will-change: transform;
+    }
+
+    .drn-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 2px;
+    }
+
+    .drn-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 20px;
+        border-radius: 999px;
+        font: 600 14px/1.2 var(--drn-font-body);
+        cursor: pointer;
+        text-decoration: none;
+        border: 1px solid transparent;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .drn-btn-primary {
+        flex: 1 1 auto;
+        background: var(--drn-grad-accent);
+        color: #ffffff;
+        box-shadow: 0 8px 22px -8px var(--drn-accent-glow);
+    }
+
+    .drn-btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 28px -6px var(--drn-accent-glow);
+    }
+
+    .drn-btn-ghost {
+        background: var(--drn-surface);
+        border-color: var(--drn-line-strong);
+        color: var(--drn-text);
+    }
+
+    .drn-btn-ghost:hover {
+        background: var(--drn-line);
+    }
+
+    @media print {
+        .drn-overlay {
+            display: none !important;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .drn-overlay,
+        .drn-card,
+        .drn-dot {
+            animation: none !important;
+            transition: none !important;
+        }
+    }
+</style>

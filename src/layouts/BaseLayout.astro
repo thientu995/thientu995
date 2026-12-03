@@ -2,6 +2,7 @@
 import '../styles/global.scss';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import DomainRedirectNotice from '../components/DomainRedirectNotice.astro';
 import { info, profile, site, ecosystem } from '../data';
 
 interface Props {
@@ -114,6 +115,7 @@ const fontsHref =
         <script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
     </head>
     <body>
+        <DomainRedirectNotice />
         <a class="skip-link" href="#main">Skip to content</a>
         <Header />
         <main id="main"><slot /></main>
